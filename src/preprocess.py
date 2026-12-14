@@ -93,28 +93,47 @@ def min_max_scale(data, feature_range=(0, 1)):
 #     #adata.X = min_max_scale(adata.X)
 #     print('preprocess  gene use seuratv3-3000')
 
-def preprocess(adata, dataset_name,gene_path):
-    # 根据 dataset_name 动态构建 CSV 文件的路径
-    #file_path = f'D:/Users/jtyu/新建文件夹/NEW MODEL WITH NEW GENE COMBINE/SVG/results/{dataset_name}/three_top_rg-results_df.csv'
-    #file_path= os.path.join(gene_path, 'SPARX.csv')
-    #file_path= os.path.join(gene_path, 'PI.csv')
-   # file_path= os.path.join(gene_path, 'SPA.csv')
-    file_path= os.path.join(gene_path, 'three_top_rg-results_df.csv')
-    # 读取 CSV 文件中的基因列表
-    gene_list_df = pd.read_csv(file_path)
-    # 假设 CSV 文件中包含一个名为 'Gene' 的列，包含了基因名
-    gene_list = gene_list_df['Gene'].values[:3000]  # 获取前3000个基因名
-    #gene_list = gene_list_df['Gene'].values[:100]  # 获取前3000个基因名
-   # gene_list = gene_list_df['gene_name'].values[:500]  # 获取前3000个基因名
-    #gene_list = gene_list_df['gene'].values[:500]  # 获取前3000个基因名
-    # 设置这些基因为高变异基因
+def preprocess(adata, dataset_name, gene_path, n_top=3000):
+    """
+    Select Redex-ranked features and preprocess expression values for training.
+
+    Parameters
+    ----------
+    adata : AnnData
+        Spatial omics dataset to preprocess.
+    dataset_name : str
+        Dataset or section identifier for logging.
+    gene_path : str
+        Directory containing `three_top_rg-results_df.csv`.
+    n_top : int, str, or None, default 3000
+        Feature selection setting: integer for Top-N features, 'knee' for
+        automatic knee detection on the descending R_g curve, or None for all features.
+    """
+    file_path = os.path.join(gene_path, 'three_top_rg-results_df.csv')
+    gene_list_df = pd.read_csv(file_path).sort_values('R_g', ascending=False, kind='mergesort')
+
+    if isinstance(n_top, str) and n_top.lower() == 'knee':
+        scores = gene_list_df['R_g'].to_numpy(dtype=float)
+        if len(scores) <= 2 or np.isclose(scores[0], scores[-1]):
+            k = len(scores)
+        else:
+            # Automatic knee: point farthest from the chord on the normalized curve
+            x = np.arange(len(scores), dtype=float) / (len(scores) - 1)
+            y = (scores - scores[-1]) / (scores[0] - scores[-1])
+            k = int(np.argmax(1.0 - x - y)) + 1
+        gene_list = gene_list_df['Gene'].values[:k]
+        print(f'processed {dataset_name} our gene knee ({len(gene_list)})')
+    else:
+        gene_list = gene_list_df['Gene'].values[:n_top]
+        print(f'processed {dataset_name} our gene {len(gene_list)}')
+
+    # Mark selected features and apply standard preprocessing
     adata.var['highly_variable'] = adata.var_names.isin(gene_list)
-    # 标准的预处理步骤
     sc.pp.normalize_total(adata, target_sum=1e4)
     sc.pp.log1p(adata)
     sc.pp.scale(adata, zero_center=False, max_value=10)
     adata.X = min_max_scale(adata.X)
-    print(f'processed {dataset_name} our gene 3000')
+
 
 
 
