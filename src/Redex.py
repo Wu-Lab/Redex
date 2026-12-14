@@ -15,7 +15,8 @@ class Redex():
         adata,
         dataset_name,
         gene_path,
-        device= torch.device('cpu')
+        device= torch.device('cpu'),
+        n_top=3000
         ):
         '''\
 
@@ -57,7 +58,7 @@ class Redex():
         fix_seed(self.random_seed)
         
         if 'highly_variable_gene_yuan' not in adata.var.keys():
-           preprocess(self.adata,dataset_name=self.dataset_name,gene_path=self.gene_path)
+           preprocess(self.adata,dataset_name=self.dataset_name,gene_path=self.gene_path,n_top=n_top)
         
         if 'adj' not in adata.obsm.keys():
             #construct_interaction_KNN(self.adata)
