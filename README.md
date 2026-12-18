@@ -73,6 +73,11 @@ All tutorial data can be downloaded from Quark Cloud: [Link](https://pan.quark.c
 
 After downloading, place the datasets under the repository root following the layouts described in the online tutorial notebooks.
 
+## Large-Scale & GPU-Assisted Implementation
+
+For million-cell datasets, a memory-optimized and GPU-assisted implementation is provided in [`large_scale/`](large_scale/). It computes Redex scores in 64-gene blocks with immediate weight release to reduce peak memory without altering feature rankings, and supports both GPU-assisted (`device="cuda"`) and CPU (`device="cpu"`) scoring. See [`large_scale/README.md`](large_scale/README.md) for usage details.
+
+
 ## Citation
 
 > *Redex: a unified framework for spatially variable feature identification across omics modalities via regional differential expression*. 
